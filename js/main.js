@@ -1,55 +1,85 @@
-// Nav scroll effect
-const nav = document.querySelector('nav');
-window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 40);
-}, { passive: true });
+(() => {
+  // ── Nav scroll state ───────────────────────────────────────────────
+  const nav = document.querySelector('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  }, { passive: true });
 
-// Reveal on scroll
-const reveals = document.querySelectorAll('.reveal');
-const io = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.classList.add('visible');
-      io.unobserve(e.target);
-    }
+  // ── Hero entrance sequence ─────────────────────────────────────────
+  const heroEls = document.querySelectorAll('.reveal-hero');
+  heroEls.forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+    setTimeout(() => {
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+    }, 300 + i * 140);
   });
-}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
-reveals.forEach((el, i) => {
-  el.style.transitionDelay = `${(i % 4) * 80}ms`;
-  io.observe(el);
-});
+  // ── Section reveal on scroll ───────────────────────────────────────
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
 
-// Mobile nav toggle
-const menuBtn = document.querySelector('.nav-menu-btn');
-const navLinks = document.querySelector('.nav-links');
-if (menuBtn) {
-  menuBtn.addEventListener('click', () => {
-    navLinks.style.display = navLinks.style.display === 'flex' ? 'none' : 'flex';
-    navLinks.style.flexDirection = 'column';
-    navLinks.style.position = 'absolute';
-    navLinks.style.top = '70px';
-    navLinks.style.right = '2rem';
-    navLinks.style.background = 'rgba(6, 13, 24, 0.97)';
-    navLinks.style.padding = '1.5rem';
-    navLinks.style.borderRadius = '8px';
-    navLinks.style.border = '1px solid rgba(59,130,246,0.15)';
+  reveals.forEach((el, i) => {
+    el.style.transitionDelay = `${(i % 5) * 70}ms`;
+    io.observe(el);
   });
-}
 
-// Parallax hero on mouse move
-const hero = document.getElementById('hero');
-const heroContent = document.querySelector('.hero-content');
-const neblaBlobs = document.querySelectorAll('.nebula-blob');
+  // ── Hero parallax on mouse ─────────────────────────────────────────
+  const heroContent = document.querySelector('.hero-inner');
+  document.addEventListener('mousemove', e => {
+    if (window.scrollY > window.innerHeight * 0.5 || !heroContent) return;
+    const cx = (e.clientX / window.innerWidth  - 0.5) * 2;
+    const cy = (e.clientY / window.innerHeight - 0.5) * 2;
+    heroContent.style.transform = `translate(${cx * 5}px, ${cy * 3}px)`;
+  }, { passive: true });
 
-document.addEventListener('mousemove', (e) => {
-  if (window.scrollY > window.innerHeight) return;
-  const cx = (e.clientX / window.innerWidth - 0.5) * 2;
-  const cy = (e.clientY / window.innerHeight - 0.5) * 2;
+  // ── Kardashev progress bar animate ────────────────────────────────
+  const kbar = document.querySelector('.kbar-fill');
+  if (kbar) {
+    const kio = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        setTimeout(() => kbar.style.width = kbar.dataset.width, 200);
+        kio.disconnect();
+      }
+    }, { threshold: 0.5 });
+    kio.observe(kbar);
+  }
 
-  heroContent.style.transform = `translate(${cx * 6}px, ${cy * 4}px)`;
-  neblaBlobs.forEach((b, i) => {
-    const d = (i + 1) * 8;
-    b.style.transform = `translate(${cx * d}px, ${cy * d * 0.6}px)`;
-  });
-}, { passive: true });
+  // ── Glitch title effect ────────────────────────────────────────────
+  const glitch = document.querySelector('.glitch');
+  if (glitch) {
+    const original = glitch.textContent;
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%';
+    let interval;
+
+    glitch.addEventListener('mouseenter', () => {
+      let iter = 0;
+      clearInterval(interval);
+      interval = setInterval(() => {
+        glitch.textContent = original
+          .split('')
+          .map((c, i) => {
+            if (i < iter) return original[i];
+            return c === ' ' ? ' ' : chars[Math.floor(Math.random() * chars.length)];
+          })
+          .join('');
+        if (iter >= original.length) clearInterval(interval);
+        iter += 1.5;
+      }, 40);
+    });
+
+    glitch.addEventListener('mouseleave', () => {
+      clearInterval(interval);
+      glitch.textContent = original;
+    });
+  }
+})();

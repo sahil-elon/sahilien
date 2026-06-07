@@ -1,134 +1,155 @@
-const canvas = document.getElementById('starfield');
-const ctx = canvas.getContext('2d');
+(() => {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
 
-let W, H, stars = [], shootingStars = [];
-const STAR_COUNT = 280;
+  let W, H, stars = [], nebulas = [], shots = [];
 
-function resize() {
-  W = canvas.width = canvas.offsetWidth;
-  H = canvas.height = canvas.offsetHeight;
-}
-
-function randomBetween(a, b) { return a + Math.random() * (b - a); }
-
-function makeStar() {
-  return {
-    x: Math.random() * W,
-    y: Math.random() * H,
-    r: randomBetween(0.3, 1.6),
-    alpha: randomBetween(0.3, 1),
-    twinkleSpeed: randomBetween(0.003, 0.012),
-    twinkleDir: Math.random() > 0.5 ? 1 : -1,
-    color: randomStarColor(),
-  };
-}
-
-function randomStarColor() {
-  const colors = [
-    'rgba(255,255,255,',
-    'rgba(180,200,255,',
-    'rgba(255,200,180,',
-    'rgba(200,220,255,',
-    'rgba(255,240,220,',
+  const STAR_COLORS = [
+    [255, 255, 255],
+    [210, 220, 255],
+    [190, 160, 255],
+    [255, 245, 210],
+    [180, 230, 255],
+    [255, 210, 140],
   ];
-  return colors[Math.floor(Math.random() * colors.length)];
-}
 
-function makeShootingStar() {
-  const angle = randomBetween(15, 45) * (Math.PI / 180);
-  const speed = randomBetween(8, 18);
-  return {
-    x: randomBetween(0.1, 0.9) * W,
-    y: randomBetween(0, 0.3) * H,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    len: randomBetween(60, 160),
-    alpha: 1,
-    life: 1,
-    decay: randomBetween(0.008, 0.02),
-  };
-}
+  const NEBULA_DEFS = [
+    { cx: 0.82, cy: 0.08, rx: 0.45, ry: 0.55, rgb: [100, 20, 180], a: 0.13 },
+    { cx: 0.05, cy: 0.72, rx: 0.30, ry: 0.38, rgb: [10, 120, 220], a: 0.09 },
+    { cx: 0.50, cy: 0.42, rx: 0.22, ry: 0.28, rgb: [80, 20, 160], a: 0.06 },
+    { cx: 0.92, cy: 0.88, rx: 0.25, ry: 0.30, rgb: [200, 100, 20], a: 0.05 },
+    { cx: 0.20, cy: 0.15, rx: 0.18, ry: 0.22, rgb: [20, 80, 200], a: 0.05 },
+  ];
 
-function initStars() {
-  stars = Array.from({ length: STAR_COUNT }, makeStar);
-}
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function ri(a, b)   { return Math.floor(rand(a, b + 1)); }
 
-function drawStars() {
-  for (const s of stars) {
-    s.alpha += s.twinkleSpeed * s.twinkleDir;
-    if (s.alpha > 1) { s.alpha = 1; s.twinkleDir = -1; }
-    if (s.alpha < 0.15) { s.alpha = 0.15; s.twinkleDir = 1; }
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    buildNebulas();
+  }
 
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fillStyle = s.color + s.alpha + ')';
-    ctx.fill();
+  function buildNebulas() {
+    nebulas = NEBULA_DEFS.map(d => ({
+      x:  d.cx * W,
+      y:  d.cy * H,
+      rx: d.rx * W,
+      ry: d.ry * H,
+      rgb: d.rgb,
+      a: d.a,
+    }));
+  }
 
-    if (s.r > 1.1) {
-      const grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
-      grd.addColorStop(0, s.color + (s.alpha * 0.3) + ')');
-      grd.addColorStop(1, s.color + '0)');
+  function makeStar() {
+    const col = STAR_COLORS[ri(0, STAR_COLORS.length - 1)];
+    return {
+      x:  Math.random() * W,
+      y:  Math.random() * H,
+      r:  rand(0.15, 1.9),
+      a:  rand(0.15, 1.0),
+      ts: rand(0.002, 0.014),
+      td: Math.random() > 0.5 ? 1 : -1,
+      col,
+    };
+  }
+
+  function makeShot() {
+    const ang = rand(12, 42) * Math.PI / 180;
+    const spd = rand(10, 22);
+    return {
+      x:  rand(0.05, 0.75) * W,
+      y:  rand(0.02, 0.45) * H,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      len: rand(70, 180),
+      life: 1,
+      dec:  rand(0.007, 0.02),
+    };
+  }
+
+  function initStars() {
+    stars = Array.from({ length: 460 }, makeStar);
+  }
+
+  function drawNebulas() {
+    for (const n of nebulas) {
+      const R = Math.max(n.rx, n.ry);
+      const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+      const [r, g, b] = n.rgb;
+      grd.addColorStop(0,   `rgba(${r},${g},${b},${n.a})`);
+      grd.addColorStop(0.45,`rgba(${r},${g},${b},${n.a * 0.55})`);
+      grd.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+      ctx.save();
+      ctx.translate(n.x, n.y);
+      ctx.scale(n.rx / R, n.ry / R);
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r * 4, 0, Math.PI * 2);
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
       ctx.fillStyle = grd;
       ctx.fill();
+      ctx.restore();
     }
   }
-}
 
-function drawShootingStars(ts) {
-  if (Math.random() < 0.003) {
-    shootingStars.push(makeShootingStar());
+  function drawStars() {
+    for (const s of stars) {
+      s.a += s.ts * s.td;
+      if (s.a > 1)    { s.a = 1;    s.td = -1; }
+      if (s.a < 0.1)  { s.a = 0.1;  s.td =  1; }
+
+      const [r, g, b] = s.col;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${r},${g},${b},${s.a})`;
+      ctx.fill();
+
+      if (s.r > 1.1) {
+        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4.5);
+        glow.addColorStop(0, `rgba(${r},${g},${b},${s.a * 0.35})`);
+        glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+      }
+    }
   }
 
-  shootingStars = shootingStars.filter(s => s.life > 0);
+  function drawShots() {
+    if (Math.random() < 0.004) shots.push(makeShot());
+    shots = shots.filter(s => s.life > 0);
 
-  for (const s of shootingStars) {
-    const tailX = s.x - s.vx * (s.len / (s.vx || 1));
-    const tailY = s.y - s.vy * (s.len / (s.vy || 1));
+    for (const s of shots) {
+      const tx = s.x - (s.vx / Math.hypot(s.vx, s.vy)) * s.len;
+      const ty = s.y - (s.vy / Math.hypot(s.vx, s.vy)) * s.len;
+      const grd = ctx.createLinearGradient(tx, ty, s.x, s.y);
+      grd.addColorStop(0, `rgba(255,255,255,0)`);
+      grd.addColorStop(0.7, `rgba(200,180,255,${s.life * 0.6})`);
+      grd.addColorStop(1,   `rgba(255,255,255,${s.life})`);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(s.x, s.y);
+      ctx.strokeStyle = grd;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
-    const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
-    grad.addColorStop(0, `rgba(255,255,255,0)`);
-    grad.addColorStop(1, `rgba(255,255,255,${s.life * 0.9})`);
-
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(s.x, s.y);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    s.x += s.vx;
-    s.y += s.vy;
-    s.life -= s.decay;
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= s.dec;
+    }
   }
-}
 
-let lastTs = 0;
-function draw(ts) {
-  const dt = ts - lastTs;
-  lastTs = ts;
+  function frame() {
+    ctx.fillStyle = '#000008';
+    ctx.fillRect(0, 0, W, H);
+    drawNebulas();
+    drawStars();
+    drawShots();
+    requestAnimationFrame(frame);
+  }
 
-  ctx.clearRect(0, 0, W, H);
-
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.3, 0, W * 0.5, H * 0.5, H);
-  bg.addColorStop(0, '#06102a');
-  bg.addColorStop(0.5, '#030810');
-  bg.addColorStop(1, '#020408');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  drawStars();
-  drawShootingStars(ts);
-
-  requestAnimationFrame(draw);
-}
-
-window.addEventListener('resize', () => {
+  window.addEventListener('resize', () => { resize(); initStars(); }, { passive: true });
   resize();
   initStars();
-});
-
-resize();
-initStars();
-requestAnimationFrame(draw);
+  requestAnimationFrame(frame);
+})();
