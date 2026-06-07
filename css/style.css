@@ -1014,6 +1014,18 @@ section:not(#hero) {
 .blog-cta svg { transition: transform 0.2s; }
 .blog-card:hover .blog-cta svg { transform: translateX(3px); }
 
+.blog-card--empty {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.blog-title--placeholder,
+.blog-excerpt--placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* ════════════════════════════════════════
    OPEN COMMS (Contact)
 ════════════════════════════════════════ */
